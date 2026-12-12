@@ -47,7 +47,6 @@ export const createBackup = async () => {
     throw error;
   }
 };
-
 /**
  * Lists all available backup files.
  * @returns {Array<Object>} List of backups with metadata
