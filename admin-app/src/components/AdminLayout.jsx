@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useApiConfig } from '../context/ApiConfigContext';
-import logoImg from '../assets/logo.png';
+import logoMark from '../assets/logo-mark.png';
 import { 
   FaChartPie, FaImages, FaWrench, 
   FaComments, FaInbox, FaCog, FaSignOutAlt, 
@@ -54,7 +54,7 @@ const AdminLayout = ({ children }) => {
       <header className="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-slate-800 z-30 shrink-0 shadow-md">
         <div className="flex items-center gap-3">
           <img 
-            src={logoImg} 
+            src={logoMark} 
             alt="SN Infra Logo" 
             className="w-8 h-8 rounded-lg object-contain bg-white p-0.5" 
           />
@@ -116,7 +116,7 @@ const AdminLayout = ({ children }) => {
           <div className="flex items-center justify-between pb-5 mb-5 border-b border-slate-800">
             <div className="flex items-center gap-3">
               <img 
-                src={logoImg} 
+                src={logoMark} 
                 alt="SN Infra" 
                 className="w-10 h-10 rounded-xl object-contain bg-white p-1 shadow-md" 
               />

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import logoImg from '../logo.png';
+import logoMark from '../logo-mark.png';
 import { 
   FaChartPie, FaTasks, FaImages, FaWrench, 
   FaComments, FaInbox, FaCog, FaSignOutAlt, 
@@ -45,9 +45,9 @@ const AdminLayout = ({ children }) => {
           {/* Logo Heading */}
           <Link to="/" className="flex items-center gap-2 mb-10 pb-6 border-b border-slate-800">
             <img 
-              src={settings?.logoUrl || logoImg} 
-              alt="Logo" 
-              className="w-8 h-8 object-contain" 
+              src={settings?.logoUrl || logoMark} 
+              alt="SN Infra Logo" 
+              className="w-9 h-9 object-contain bg-white rounded-lg p-0.5 shrink-0" 
             />
             <div>
               <span className="text-sm font-bold text-white tracking-wider block leading-none">

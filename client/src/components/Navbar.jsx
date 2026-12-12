@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FaBars, FaTimes, FaSun, FaMoon } from 'react-icons/fa';
 import { useSettings } from '../context/SettingsContext';
-import logoImg from '../logo.png';
+import logoMark from '../logo-mark.png';
 
 const Navbar = () => {
   const { settings, darkMode, toggleDarkMode } = useSettings();
@@ -66,9 +66,9 @@ const Navbar = () => {
         {/* LOGO */}
         <Link to="/" className="flex items-center gap-3 group">
           <img 
-            src={settings?.logoUrl || logoImg} 
+            src={settings?.logoUrl || logoMark} 
             alt="SN Infra Logo" 
-            className="h-10 w-10 object-contain bg-white rounded-xl p-1 shadow-md border border-white/30 transition-transform group-hover:scale-105 shrink-0" 
+            className="h-12 w-12 object-contain bg-white rounded-xl p-1 shadow-md border border-white/40 transition-transform group-hover:scale-105 shrink-0" 
           />
           <div>
             <span className="text-xl font-black tracking-wider text-white block leading-none uppercase">

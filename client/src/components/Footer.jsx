@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaFacebookF, FaInstagram, FaYoutube, FaLinkedinIn } from 'react-icons/fa';
 import { useSettings } from '../context/SettingsContext';
-import logoImg from '../logo.png';
+import logoMark from '../logo-mark.png';
 
 const Footer = () => {
   const { settings } = useSettings();
@@ -56,9 +56,9 @@ const Footer = () => {
         <div>
           <Link to="/" className="flex items-center gap-3 mb-6">
             <img 
-              src={settings?.logoUrl || logoImg} 
-              alt="Logo" 
-              className="h-10 w-auto object-contain" 
+              src={settings?.logoUrl || logoMark} 
+              alt="SN Infra Logo" 
+              className="h-11 w-11 object-contain bg-white rounded-xl p-1 shadow-md border border-white/30 shrink-0" 
             />
             <span className="text-xl font-black tracking-wider text-white uppercase">
               {companyName.split(' ')[0]} <span className="text-[#FFC100]">{companyName.split(' ').slice(1).join(' ')}</span>
