@@ -3,7 +3,17 @@
   "name": "SN Infra Construction Company",
   "icons": [
     {
-      "src": "favicon.png",
+      "src": "/favicon-48x48.png",
+      "type": "image/png",
+      "sizes": "48x48"
+    },
+    {
+      "src": "/favicon-192x192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/favicon.png",
       "type": "image/png",
       "sizes": "512x512"
     }

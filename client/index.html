@@ -2,7 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="index, follow" />
     
@@ -34,7 +38,18 @@
     <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#0F4C81" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="apple-touch-icon" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon-192x192.png" />
+
+    <!-- Structured Data for Google Search Logo -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "SN Infra",
+        "url": "https://sninfra.co.in",
+        "logo": "https://sninfra.co.in/logo.png"
+      }
+    </script>
   </head>
   <body class="bg-white text-slate-900 font-poppins selection:bg-orange-500 selection:text-white overflow-x-hidden">
     <div id="root"></div>
