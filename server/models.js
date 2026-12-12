@@ -139,7 +139,8 @@ const settingsSchema = new mongoose.Schema({
   seoKeywords: { type: String, default: 'SN Infra, Construction, Planning, Approval, Vastu, Coimbatore, Pollachi' },
   seoDescription: { type: String, default: 'SN Infra is a premium construction company offering planning, approval, vastu, building construction, structural design, surveying, and interior design.' },
   logoUrl: { type: String, default: '' },
-  faviconUrl: { type: String, default: '' }
+  faviconUrl: { type: String, default: '' },
+  defaultGallerySeeded: { type: Boolean, default: false }
 });
 
 // --- ACTIVITY LOG SCHEMA ---

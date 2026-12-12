@@ -34,6 +34,10 @@ const GalleryManager = () => {
   const [singleFile, setSingleFile] = useState(null);
   const [beforeFile, setBeforeFile] = useState(null);
   const [afterFile, setAfterFile] = useState(null);
+  const [editFile, setEditFile] = useState(null);
+  const [editBeforeFile, setEditBeforeFile] = useState(null);
+  const [editAfterFile, setEditAfterFile] = useState(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isSubmittingMedia, setIsSubmittingMedia] = useState(false);
 
   const { register, handleSubmit, reset, watch, setValue } = useForm();
@@ -172,6 +176,9 @@ const GalleryManager = () => {
 
   const handleOpenEditMediaModal = (item) => {
     setEditingItem(item);
+    setEditFile(null);
+    setEditBeforeFile(null);
+    setEditAfterFile(null);
     setValue('title', item.title || '');
     setValue('category', item.category || (categories[0]?.name || 'Building'));
     setValue('orderIndex', String(item.orderIndex || 0));
@@ -179,16 +186,29 @@ const GalleryManager = () => {
 
   const handleSaveItemEdit = async (data) => {
     if (!editingItem) return;
+    setIsSavingEdit(true);
     try {
-      await axios.put(`/api/gallery/${editingItem._id}`, {
-        title: data.title,
-        category: data.category,
-        orderIndex: data.orderIndex
-      });
+      const formData = new FormData();
+      formData.append('title', data.title || '');
+      formData.append('category', data.category);
+      formData.append('orderIndex', data.orderIndex || '0');
+      if (editingItem.beforeAfter) {
+        if (editBeforeFile) formData.append('beforeFile', editBeforeFile);
+        if (editAfterFile) formData.append('afterFile', editAfterFile);
+      } else if (editFile) {
+        formData.append('file', editFile);
+      }
+
+      await axios.put(`/api/gallery/${editingItem._id}`, formData);
       setEditingItem(null);
+      setEditFile(null);
+      setEditBeforeFile(null);
+      setEditAfterFile(null);
       fetchData();
     } catch (err) {
       alert('Failed to update photo: ' + (err.response?.data?.error || err.message));
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -198,7 +218,7 @@ const GalleryManager = () => {
       await axios.delete(`/api/gallery/${id}`);
       fetchData();
     } catch (err) {
-      alert('Failed to delete gallery item.');
+      alert('Failed to delete gallery item: ' + (err.response?.data?.error || err.message));
     }
   };
 
@@ -596,6 +616,39 @@ const GalleryManager = () => {
                   />
                 </div>
 
+                {editingItem.beforeAfter ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Replace Before Photo</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setEditBeforeFile(e.target.files?.[0] || null)}
+                        className="text-xs"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Replace After Photo</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setEditAfterFile(e.target.files?.[0] || null)}
+                        className="text-xs"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Replace Image (Optional)</label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setEditFile(e.target.files?.[0] || null)}
+                      className="text-xs"
+                    />
+                  </div>
+                )}
+
                 <div className="flex gap-2 justify-end mt-4">
                   <button 
                     type="button"
@@ -606,9 +659,10 @@ const GalleryManager = () => {
                   </button>
                   <button 
                     type="submit"
+                    disabled={isSavingEdit}
                     className="px-5 py-2 bg-[#1C68F5] text-white text-xs font-bold rounded-xl shadow"
                   >
-                    Save Changes
+                    {isSavingEdit ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
               </form>

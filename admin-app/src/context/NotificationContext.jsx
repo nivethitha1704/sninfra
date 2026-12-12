@@ -1,8 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { useAuth } from './AuthContext';
+import { useApiConfig } from './ApiConfigContext';
+
+const EnquiryBridge = registerPlugin('EnquiryBridge');
 
 const NotificationContext = createContext();
 
@@ -38,10 +41,28 @@ const playAlertChime = () => {
 
 export const NotificationProvider = ({ children }) => {
   const { user, token } = useAuth();
+  const { apiUrl } = useApiConfig();
   const [newEnquiriesCount, setNewEnquiriesCount] = useState(0);
   const [latestAlert, setLatestAlert] = useState(null);
   const [pendingRoute, setPendingRoute] = useState(null);
   const permissionRequestedRef = useRef(false);
+
+  const syncNativeBackgroundMonitor = useCallback(async (seenIds) => {
+    if (!Capacitor.isNativePlatform()) return;
+    try {
+      if (user && token) {
+        await EnquiryBridge.syncConfig({
+          apiUrl,
+          token,
+          seenIds: Array.isArray(seenIds) ? seenIds : undefined
+        });
+      } else {
+        await EnquiryBridge.stopMonitor();
+      }
+    } catch (err) {
+      console.warn('Native background monitor sync failed:', err?.message || err);
+    }
+  }, [user, token, apiUrl]);
 
   const requestNotificationPermission = useCallback(async () => {
     if (permissionRequestedRef.current) return;
@@ -53,14 +74,6 @@ export const NotificationProvider = ({ children }) => {
         if (perm.display !== 'granted') {
           await LocalNotifications.requestPermissions();
         }
-        await LocalNotifications.createChannel({
-          id: 'enquiries',
-          name: 'New Enquiries',
-          description: 'Alerts when a new customer query arrives',
-          importance: 5,
-          sound: 'default',
-          vibration: true
-        });
       } else if ('Notification' in window && Notification.permission === 'default') {
         await Notification.requestPermission();
       }
@@ -69,31 +82,16 @@ export const NotificationProvider = ({ children }) => {
     }
   }, []);
 
-  const triggerSystemNotification = useCallback(async (enquiry) => {
-    const title = `New Query from ${enquiry.name}`;
+  const triggerWebNotification = useCallback((enquiry) => {
+    if (Capacitor.isNativePlatform()) return; // Native foreground service handles Android system notifications
+    const title = `New Enquiry: ${enquiry.name}`;
     const body = `${enquiry.phone ? `${enquiry.phone} • ` : ''}${enquiry.message || 'Tap to view in Enquiries Inbox'}`;
-
-    try {
-      if (Capacitor.isNativePlatform()) {
-        const perm = await LocalNotifications.checkPermissions();
-        if (perm.display === 'granted') {
-          await LocalNotifications.schedule({
-            notifications: [
-              {
-                id: Math.floor(Date.now() % 2147483000),
-                title,
-                body: body.slice(0, 140),
-                channelId: 'enquiries',
-                extra: { route: '/enquiries' }
-              }
-            ]
-          });
-        }
-      } else if ('Notification' in window && Notification.permission === 'granted') {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
         new Notification(title, { body: body.slice(0, 140) });
+      } catch {
+        // Ignore browser notification errors
       }
-    } catch (err) {
-      console.warn('Failed to display system notification:', err?.message || err);
     }
   }, []);
 
@@ -110,8 +108,8 @@ export const NotificationProvider = ({ children }) => {
       const currentIds = list.map((item) => item._id).filter(Boolean);
 
       if (storedRaw === null) {
-        // Initialize seen IDs on first run so existing history doesn't spam notifications
         localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(currentIds));
+        await syncNativeBackgroundMonitor(currentIds);
         return;
       }
 
@@ -121,6 +119,7 @@ export const NotificationProvider = ({ children }) => {
       if (incoming.length > 0) {
         const mergedIds = Array.from(new Set([...currentIds, ...seenSet])).slice(0, 500);
         localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(mergedIds));
+        await syncNativeBackgroundMonitor(mergedIds);
 
         if (notify) {
           const newest = incoming[0];
@@ -133,41 +132,48 @@ export const NotificationProvider = ({ children }) => {
             receivedAt: Date.now()
           });
           playAlertChime();
-          await triggerSystemNotification(newest);
+          triggerWebNotification(newest);
         }
+      } else {
+        await syncNativeBackgroundMonitor(currentIds);
       }
     } catch (err) {
       console.warn('Enquiry polling failed:', err?.message || err);
     }
-  }, [user, token, triggerSystemNotification]);
+  }, [user, token, syncNativeBackgroundMonitor, triggerWebNotification]);
 
-  // Listen for notification tap on Android
+  // Listen for notification tap routes from native Android service
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    let listenerHandle = null;
+    let routeListener = null;
 
-    LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
-      const route = action?.notification?.extra?.route || '/enquiries';
-      setPendingRoute(route);
+    EnquiryBridge.getInitialRoute().then((res) => {
+      if (res?.route) setPendingRoute(res.route);
+    }).catch(() => {});
+
+    EnquiryBridge.addListener('openRoute', (data) => {
+      if (data?.route) setPendingRoute(data.route);
     }).then((handle) => {
-      listenerHandle = handle;
+      routeListener = handle;
     }).catch(() => {});
 
     return () => {
-      if (listenerHandle?.remove) listenerHandle.remove();
+      if (routeListener?.remove) routeListener.remove();
     };
   }, []);
 
-  // Poll for new enquiries while authenticated
+  // Poll while foregrounded and keep native background monitor synced
   useEffect(() => {
     if (!user || !token) {
       setNewEnquiriesCount(0);
       setLatestAlert(null);
+      syncNativeBackgroundMonitor([]);
       return;
     }
 
-    requestNotificationPermission();
-    checkEnquiries({ notify: true });
+    requestNotificationPermission().then(() => {
+      checkEnquiries({ notify: true });
+    });
 
     const intervalId = setInterval(() => {
       checkEnquiries({ notify: true });
@@ -184,7 +190,7 @@ export const NotificationProvider = ({ children }) => {
       clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [user, token, requestNotificationPermission, checkEnquiries]);
+  }, [user, token, requestNotificationPermission, checkEnquiries, syncNativeBackgroundMonitor]);
 
   const dismissAlert = () => setLatestAlert(null);
   const clearPendingRoute = () => setPendingRoute(null);

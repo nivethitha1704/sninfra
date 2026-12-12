@@ -352,8 +352,39 @@ const seedDatabase = async () => {
       await GalleryCategory.insertMany(defaultCategories);
       console.log('Seeded default gallery categories (Building, Interiors, Elevation, Ongoing Sites).');
     }
+
+    // 6. Seed Default Portfolio Gallery Items once into MongoDB so they can be edited/deleted
+    await ensureDefaultGallerySeeded();
   } catch (error) {
     console.error('Seeding database failed:', error);
+  }
+};
+
+const DEFAULT_GALLERY_ITEMS = [
+  { url: '/photos/villa-elevation.png', title: 'Contemporary Villa Elevation', category: 'Elevation', beforeAfter: false, orderIndex: 1 },
+  { url: '/photos/luxury-facade.png', title: 'Luxury 3-Storey Villa Facade', category: 'Elevation', beforeAfter: false, orderIndex: 2 },
+  { url: '/photos/commercial-warehouse.png', title: 'Commercial Steel Warehouse Shed', category: 'Building', beforeAfter: false, orderIndex: 3 },
+  { url: '/photos/construction-site.png', title: 'Active Structural Column Casting', category: 'Ongoing Sites', beforeAfter: false, orderIndex: 4 },
+  { url: '/photos/masonry-work.png', title: 'Civil Masonry Brickwork On-Site', category: 'Ongoing Sites', beforeAfter: false, orderIndex: 5 },
+  { url: '/photos/flooring-work.png', title: 'Premium Tile & Granite Entrance', category: 'Interiors', beforeAfter: false, orderIndex: 6 }
+];
+
+const ensureDefaultGallerySeeded = async () => {
+  const settings = await Settings.findOne({ key: 'global_settings' });
+  if (settings?.defaultGallerySeeded) return;
+
+  const existingUrls = new Set((await Gallery.find({}, 'url')).map(item => item.url));
+  const missingItems = DEFAULT_GALLERY_ITEMS.filter(item => !existingUrls.has(item.url));
+  if (missingItems.length > 0) {
+    await Gallery.insertMany(missingItems);
+    console.log(`Seeded ${missingItems.length} default gallery items into MongoDB.`);
+  }
+
+  if (settings) {
+    settings.defaultGallerySeeded = true;
+    await settings.save();
+  } else {
+    await Settings.create({ defaultGallerySeeded: true });
   }
 };
 
@@ -374,7 +405,7 @@ app.post('/api/auth/login', async (req, res) => {
     const token = jwt.sign(
       { id: user._id, email: user.email, role: user.role, name: user.name },
       JWT_SECRET,
-      { expiresIn: '24h' }
+      { expiresIn: '30d' }
     );
 
     user.lastLogin = new Date();
@@ -999,63 +1030,14 @@ app.delete('/api/gallery/categories/:id', authenticateJWT, async (req, res) => {
 // Public Gallery display (supports optional ?category= query)
 app.get('/api/gallery', async (req, res) => {
   try {
+    await ensureDefaultGallerySeeded();
     const { category } = req.query;
-    
-    // Curated local real-life SN Infra project portfolio
-    const localItems = [
-      {
-        _id: 'local-1-villa-elevation',
-        url: '/photos/villa-elevation.png',
-        title: 'Contemporary Villa Elevation',
-        category: 'Elevation',
-        beforeAfter: false
-      },
-      {
-        _id: 'local-2-luxury-facade',
-        url: '/photos/luxury-facade.png',
-        title: 'Luxury 3-Storey Villa Facade',
-        category: 'Elevation',
-        beforeAfter: false
-      },
-      {
-        _id: 'local-3-commercial-warehouse',
-        url: '/photos/commercial-warehouse.png',
-        title: 'Commercial Steel Warehouse Shed',
-        category: 'Building',
-        beforeAfter: false
-      },
-      {
-        _id: 'local-4-construction-site',
-        url: '/photos/construction-site.png',
-        title: 'Active Structural Column Casting',
-        category: 'Ongoing Sites',
-        beforeAfter: false
-      },
-      {
-        _id: 'local-5-masonry-work',
-        url: '/photos/masonry-work.png',
-        title: 'Civil Masonry Brickwork On-Site',
-        category: 'Ongoing Sites',
-        beforeAfter: false
-      },
-      {
-        _id: 'local-6-flooring-work',
-        url: '/photos/flooring-work.png',
-        title: 'Premium Tile & Granite Entrance',
-        category: 'Interiors',
-        beforeAfter: false
-      }
-    ];
 
-    const filter = category && category !== 'All' ? { category } : {};
+    const filter = category && category !== 'All'
+      ? { category: new RegExp(`^${category.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }
+      : {};
     const galleryItems = await Gallery.find(filter).sort({ orderIndex: 1, createdAt: -1 });
-
-    const filteredLocal = category && category !== 'All'
-      ? localItems.filter(item => item.category.toLowerCase() === category.toLowerCase())
-      : localItems;
-
-    const combined = [...filteredLocal, ...galleryItems];
-    res.json(combined);
+    res.json(galleryItems);
   } catch (error) {
     console.error('Failed to retrieve gallery:', error);
     res.status(500).json({ error: 'Failed to retrieve gallery' });
@@ -1110,12 +1092,34 @@ app.post('/api/gallery', authenticateJWT, upload.fields([
   }
 });
 
-// Update Gallery item (Admin/Staff)
-app.put('/api/gallery/:id', authenticateJWT, async (req, res) => {
+// Update Gallery item (Admin/Staff) — supports metadata and optional image replacement
+app.put('/api/gallery/:id', authenticateJWT, upload.fields([
+  { name: 'file', maxCount: 1 },
+  { name: 'beforeFile', maxCount: 1 },
+  { name: 'afterFile', maxCount: 1 }
+]), async (req, res) => {
   const { title, category, orderIndex } = req.body;
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ error: 'Gallery item not found' });
+    }
     const item = await Gallery.findById(req.params.id);
     if (!item) return res.status(404).json({ error: 'Gallery item not found' });
+
+    const files = req.files;
+    if (files?.file?.[0]) {
+      if (item.url) await deleteFromStorage(item.url);
+      item.url = await uploadToStorage(files.file[0], 'gallery');
+    }
+    if (files?.beforeFile?.[0]) {
+      if (item.beforeUrl) await deleteFromStorage(item.beforeUrl);
+      item.beforeUrl = await uploadToStorage(files.beforeFile[0], 'gallery/beforeafter');
+      if (item.beforeAfter) item.url = item.beforeUrl;
+    }
+    if (files?.afterFile?.[0]) {
+      if (item.afterUrl) await deleteFromStorage(item.afterUrl);
+      item.afterUrl = await uploadToStorage(files.afterFile[0], 'gallery/beforeafter');
+    }
 
     if (title !== undefined) item.title = title;
     if (category) item.category = category;
@@ -1125,13 +1129,16 @@ app.put('/api/gallery/:id', authenticateJWT, async (req, res) => {
     await logActivity(req.user.id, req.user.name, 'Update Gallery', `Updated gallery item: ${item.title || item.category}`, req);
     res.json(item);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to update gallery item' });
+    res.status(500).json({ error: error.message || 'Failed to update gallery item' });
   }
 });
 
 // Delete Gallery record
 app.delete('/api/gallery/:id', authenticateJWT, async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ error: 'Gallery item not found' });
+    }
     const item = await Gallery.findById(req.params.id);
     if (!item) return res.status(404).json({ error: 'Gallery item not found' });
 
@@ -1143,7 +1150,7 @@ app.delete('/api/gallery/:id', authenticateJWT, async (req, res) => {
     await logActivity(req.user.id, req.user.name, 'Delete Gallery', `Deleted gallery item: ${item.category}`, req);
     res.json({ message: 'Gallery item deleted successfully' });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to delete gallery item' });
+    res.status(500).json({ error: error.message || 'Failed to delete gallery item' });
   }
 });
 
