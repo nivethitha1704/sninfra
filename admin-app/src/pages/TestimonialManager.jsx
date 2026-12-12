@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import AdminLayout from '../components/AdminLayout';
+import { useApiConfig } from '../context/ApiConfigContext';
 import { useForm } from 'react-hook-form';
 import { FaPlus, FaTrash, FaTimes, FaSave, FaSpinner, FaEye, FaEyeSlash, FaEdit } from 'react-icons/fa';
 
 const TestimonialManager = () => {
+  const { resolveMediaUrl } = useApiConfig();
   const [testimonials, setTestimonials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -249,7 +251,7 @@ const TestimonialManager = () => {
               className="text-xs" 
             />
             {editingTestimonial?.clientImage && (
-              <img src={editingTestimonial.clientImage} alt="old avatar" className="w-12 h-12 rounded-full object-cover mt-2 border" />
+              <img src={resolveMediaUrl(editingTestimonial.clientImage)} alt="old avatar" className="w-12 h-12 rounded-full object-cover mt-2 border" />
             )}
           </div>
 
@@ -292,7 +294,7 @@ const TestimonialManager = () => {
                   <tr key={t._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-950/20">
                     <td className="p-5 flex items-center gap-3">
                       {t.clientImage ? (
-                        <img src={t.clientImage} alt="Avatar" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                        <img src={resolveMediaUrl(t.clientImage)} alt="Avatar" className="w-8 h-8 rounded-full object-cover shrink-0" />
                       ) : (
                         <div className="w-8 h-8 bg-secondary/15 text-secondary font-bold rounded-full flex items-center justify-center shrink-0">
                           {t.clientName.charAt(0)}

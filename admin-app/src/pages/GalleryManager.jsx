@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import AdminLayout from '../components/AdminLayout';
+import { useApiConfig } from '../context/ApiConfigContext';
 import { useForm } from 'react-hook-form';
 import { 
   FaPlus, FaTrash, FaTimes, FaSave, FaSpinner, 
@@ -9,6 +10,7 @@ import {
 } from 'react-icons/fa';
 
 const GalleryManager = () => {
+  const { resolveMediaUrl } = useApiConfig();
   const [gallery, setGallery] = useState([]);
   const [categories, setCategories] = useState([]);
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('All');
@@ -553,7 +555,7 @@ const GalleryManager = () => {
 
               <div className="flex items-center gap-4 mb-6 p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800">
                 <img 
-                  src={editingItem.beforeAfter ? editingItem.beforeUrl : editingItem.url} 
+                  src={resolveMediaUrl(editingItem.beforeAfter ? editingItem.beforeUrl : editingItem.url)} 
                   alt="Thumb" 
                   className="w-16 h-16 rounded-xl object-cover" 
                 />
@@ -857,8 +859,11 @@ const GalleryManager = () => {
                 {/* Thumbnail Preview */}
                 <div className="relative h-36 rounded-xl overflow-hidden mb-3 bg-slate-100 dark:bg-slate-950 border border-slate-100 dark:border-slate-800">
                   <img 
-                    src={item.beforeAfter ? item.beforeUrl : item.url} 
-                    onError={(e) => { e.currentTarget.src = '/photos/villa-elevation.png'; }}
+                    src={resolveMediaUrl(item.beforeAfter ? item.beforeUrl : item.url)} 
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = resolveMediaUrl('/photos/villa-elevation.png');
+                    }}
                     alt="Gallery item" 
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
                   />

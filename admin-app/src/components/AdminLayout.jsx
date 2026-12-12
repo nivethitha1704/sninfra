@@ -1,26 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useApiConfig } from '../context/ApiConfigContext';
+import { useNotifications } from '../context/NotificationContext';
 import logoMark from '../assets/logo-mark.png';
 import { 
   FaChartPie, FaImages, FaWrench, 
   FaComments, FaInbox, FaCog, FaSignOutAlt, 
   FaBars, FaTimes, FaWifi, FaExclamationCircle,
-  FaRedo
+  FaRedo, FaBell, FaPhoneAlt
 } from 'react-icons/fa';
 
 const AdminLayout = ({ children }) => {
   const { user, logout } = useAuth();
   const { settings } = useSettings();
   const { apiUrl, serverStatus, checkHealth, updateApiUrl, DEFAULT_CLOUD_URL } = useApiConfig();
+  const { newEnquiriesCount, latestAlert, pendingRoute, dismissAlert, clearPendingRoute } = useNotifications();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showServerModal, setShowServerModal] = useState(false);
   const [tempUrl, setTempUrl] = useState(apiUrl);
   const [isChecking, setIsChecking] = useState(false);
+
+  useEffect(() => {
+    if (pendingRoute) {
+      navigate(pendingRoute);
+      clearPendingRoute();
+    }
+  }, [pendingRoute, navigate, clearPendingRoute]);
 
   const handleSignOut = () => {
     logout();
@@ -32,7 +41,7 @@ const AdminLayout = ({ children }) => {
     { name: 'Gallery & Categories', path: '/gallery', icon: <FaImages size={16} />, shortName: 'Gallery' },
     { name: 'Services Catalog', path: '/services', icon: <FaWrench size={16} />, shortName: 'Services' },
     { name: 'Testimonials', path: '/testimonials', icon: <FaComments size={16} />, shortName: 'Reviews' },
-    { name: 'Contact Inbox', path: '/enquiries', icon: <FaInbox size={16} />, shortName: 'Inbox' },
+    { name: 'Contact Inbox', path: '/enquiries', icon: <FaInbox size={16} />, shortName: 'Inbox', badge: newEnquiriesCount },
   ];
 
   if (user?.role === 'Admin') {
@@ -154,7 +163,12 @@ const AdminLayout = ({ children }) => {
                 `}
               >
                 <span className="shrink-0">{item.icon}</span>
-                <span className="truncate">{item.name}</span>
+                <span className="truncate flex-1">{item.name}</span>
+                {item.badge > 0 && (
+                  <span className="px-1.5 py-0.5 text-[10px] font-black rounded-full bg-red-500 text-white leading-none">
+                    {item.badge > 99 ? '99+' : item.badge}
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>
@@ -202,6 +216,54 @@ const AdminLayout = ({ children }) => {
       {/* CENTER WORKPLACE / MAIN CONTENT */}
       <main className="flex-1 h-full overflow-y-auto bg-slate-50 dark:bg-slate-900 p-4 sm:p-6 md:p-8 pb-24 md:pb-8">
         <div className="max-w-6xl mx-auto flex flex-col gap-6">
+          {latestAlert && (
+            <div className="bg-emerald-600 text-white rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-xl bg-white/15 shrink-0 mt-0.5">
+                  <FaBell size={16} />
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-black uppercase tracking-wider">
+                    {latestAlert.count > 1 ? `${latestAlert.count} New Enquiries Received` : 'New Enquiry Received'}
+                  </p>
+                  <p className="text-xs font-semibold text-white/95 mt-0.5">
+                    {latestAlert.name}{latestAlert.phone ? ` • ${latestAlert.phone}` : ''}
+                  </p>
+                  {latestAlert.message && (
+                    <p className="text-[11px] text-white/85 line-clamp-1 mt-0.5">"{latestAlert.message}"</p>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                {latestAlert.phone && (
+                  <a
+                    href={`tel:${String(latestAlert.phone).replace(/[^\d+]/g, '')}`}
+                    className="px-3 py-2 rounded-xl bg-white text-emerald-700 font-bold text-xs flex items-center gap-1.5 shadow-sm"
+                  >
+                    <FaPhoneAlt size={11} /> Call
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissAlert();
+                    navigate('/enquiries');
+                  }}
+                  className="px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white font-bold text-xs"
+                >
+                  Open Inbox
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissAlert}
+                  className="p-2 rounded-xl text-white/80 hover:text-white"
+                  aria-label="Dismiss notification"
+                >
+                  <FaTimes size={14} />
+                </button>
+              </div>
+            </div>
+          )}
           {children}
         </div>
       </main>
@@ -214,12 +276,17 @@ const AdminLayout = ({ children }) => {
             <NavLink
               key={item.path}
               to={item.path}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg text-[9px] font-medium transition-all ${
+              className={`relative flex flex-col items-center justify-center py-1 px-2 rounded-lg text-[9px] font-medium transition-all ${
                 isActive ? 'text-amber-400 font-bold scale-105' : 'text-slate-400 hover:text-white'
               }`}
             >
               <span className="mb-0.5">{item.icon}</span>
               <span className="truncate">{item.shortName}</span>
+              {item.badge > 0 && (
+                <span className="absolute -top-0.5 right-0.5 px-1 min-w-[16px] h-4 flex items-center justify-center text-[9px] font-black rounded-full bg-red-500 text-white">
+                  {item.badge > 9 ? '9+' : item.badge}
+                </span>
+              )}
             </NavLink>
           );
         })}

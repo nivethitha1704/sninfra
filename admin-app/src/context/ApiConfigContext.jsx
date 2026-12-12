@@ -56,6 +56,17 @@ export const ApiConfigProvider = ({ children }) => {
     setApiUrl(DEFAULT_CLOUD_URL);
   };
 
+  /** Resolves relative /uploads or /photos paths against the active backend URL for Capacitor mobile builds. */
+  const resolveMediaUrl = (url) => {
+    if (!url) return '';
+    if (/^(https?:)?\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+      return url;
+    }
+    const base = (apiUrl || DEFAULT_CLOUD_URL).trim().replace(/\/+$/, '');
+    const normalizedPath = url.startsWith('/') ? url : `/${url}`;
+    return `${base}${normalizedPath}`;
+  };
+
   return (
     <ApiConfigContext.Provider
       value={{
@@ -65,6 +76,7 @@ export const ApiConfigProvider = ({ children }) => {
         updateApiUrl,
         resetToDefault,
         checkHealth,
+        resolveMediaUrl,
         DEFAULT_CLOUD_URL
       }}
     >

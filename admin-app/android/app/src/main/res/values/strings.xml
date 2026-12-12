@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SN Infra Admin</string>
+    <string name="title_activity_main">SN Infra Admin</string>
+    <string name="package_name">com.sninfra.admin</string>
+    <string name="custom_url_scheme">com.sninfra.admin</string>
+</resources>

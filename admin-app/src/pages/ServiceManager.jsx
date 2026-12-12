@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import AdminLayout from '../components/AdminLayout';
+import { useApiConfig } from '../context/ApiConfigContext';
 import { useForm } from 'react-hook-form';
 import { FaSave, FaTimes, FaSpinner, FaEdit, FaChevronUp, FaChevronDown, FaToolbox, FaTrash, FaPlus } from 'react-icons/fa';
 import * as Icons from 'react-icons/fa';
 
 const ServiceManager = () => {
+  const { resolveMediaUrl } = useApiConfig();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingService, setEditingService] = useState(null);
@@ -218,7 +220,7 @@ const ServiceManager = () => {
               className="text-xs" 
             />
             {editingService?.image && (
-              <img src={editingService.image} alt="old showcase" className="w-24 h-16 object-cover rounded mt-2 border" />
+              <img src={resolveMediaUrl(editingService.image)} alt="old showcase" className="w-24 h-16 object-cover rounded mt-2 border" />
             )}
           </div>
 

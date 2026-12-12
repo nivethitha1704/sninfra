@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import AdminLayout from '../components/AdminLayout';
+import { useApiConfig } from '../context/ApiConfigContext';
 import { useForm } from 'react-hook-form';
 import { useDropzone } from 'react-dropzone';
 import { 
@@ -10,6 +11,7 @@ import {
 } from 'react-icons/fa';
 
 const ProjectManager = () => {
+  const { resolveMediaUrl } = useApiConfig();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -447,7 +449,7 @@ const ProjectManager = () => {
                   className="text-xs" 
                 />
                 {editingProject?.thumbnail && (
-                  <img src={editingProject.thumbnail} alt="Old thumbnail" className="w-20 h-16 object-cover rounded mt-2 border" />
+                  <img src={resolveMediaUrl(editingProject.thumbnail)} alt="Old thumbnail" className="w-20 h-16 object-cover rounded mt-2 border" />
                 )}
               </div>
 
@@ -486,7 +488,7 @@ const ProjectManager = () => {
                   <div className="flex flex-wrap gap-1 mt-2">
                     {editingProject.images.map((url, i) => (
                       <div key={i} className="relative w-10 h-10 border rounded overflow-hidden">
-                        <img src={url} alt="Site preview" className="w-full h-full object-cover" />
+                        <img src={resolveMediaUrl(url)} alt="Site preview" className="w-full h-full object-cover" />
                         <button 
                           type="button" 
                           onClick={() => {
@@ -515,7 +517,7 @@ const ProjectManager = () => {
                   <div className="flex flex-wrap gap-1 mt-2">
                     {editingProject.droneImages.map((url, i) => (
                       <div key={i} className="relative w-10 h-10 border rounded overflow-hidden">
-                        <img src={url} alt="Drone preview" className="w-full h-full object-cover" />
+                        <img src={resolveMediaUrl(url)} alt="Drone preview" className="w-full h-full object-cover" />
                         <button 
                           type="button" 
                           onClick={() => setRemovedDroneImages(prev => [...prev, url])}
@@ -542,7 +544,7 @@ const ProjectManager = () => {
                   <div className="flex flex-wrap gap-1 mt-2">
                     {editingProject.floorPlans.map((url, i) => (
                       <div key={i} className="relative w-10 h-10 border rounded overflow-hidden">
-                        <img src={url} alt="Floorplan preview" className="w-full h-full object-cover" />
+                        <img src={resolveMediaUrl(url)} alt="Floorplan preview" className="w-full h-full object-cover" />
                         <button 
                           type="button" 
                           onClick={() => setRemovedFloorPlans(prev => [...prev, url])}
@@ -622,7 +624,7 @@ const ProjectManager = () => {
                   <tr key={proj._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-950/20">
                     <td className="p-5">
                       <img 
-                        src={proj.thumbnail || 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=150'} 
+                        src={resolveMediaUrl(proj.thumbnail) || 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=150'} 
                         alt={proj.name}
                         className="w-12 h-10 object-cover rounded-lg border border-slate-200" 
                       />

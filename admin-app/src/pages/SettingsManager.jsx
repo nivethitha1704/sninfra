@@ -3,6 +3,7 @@ import axios from 'axios';
 import AdminLayout from '../components/AdminLayout';
 import { useForm } from 'react-hook-form';
 import { useSettings } from '../context/SettingsContext';
+import { useApiConfig } from '../context/ApiConfigContext';
 import logoImg from '../assets/logo.png';
 import { 
   FaSave, FaDatabase, FaFolderMinus, FaUserPlus, 
@@ -11,6 +12,7 @@ import {
 
 const SettingsManager = () => {
   const { fetchSettings } = useSettings();
+  const { resolveMediaUrl } = useApiConfig();
   const [activeTab, setActiveTab] = useState('profile'); // 'profile', 'theme', 'backups', 'staff'
   const [settings, setSettings] = useState(null);
   
@@ -299,7 +301,7 @@ const SettingsManager = () => {
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Company Logo Image</span>
                     <input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files[0])} className="text-xs" />
                     {settings?.logoUrl ? (
-                      <img src={settings.logoUrl} alt="Logo preview" className="h-10 w-auto object-contain mt-2 self-start" />
+                      <img src={resolveMediaUrl(settings.logoUrl)} alt="Logo preview" className="h-10 w-auto object-contain mt-2 self-start" />
                     ) : (
                       <div className="flex flex-col gap-1 mt-2">
                         <img src={logoImg} alt="Default logo" className="h-10 w-auto object-contain self-start opacity-70" />
